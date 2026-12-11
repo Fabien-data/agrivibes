@@ -1,5 +1,5 @@
 {
- "created": "2026-12-11T06:57:49+00:00",
+ "created": "2026-12-11T18:03:59+00:00",
  "set": "smoke",
  "runs": 3,
  "items": [
@@ -26,15 +26,24 @@
   "lookalike-leaflet-first-dose",
   "lookalike-urea-bag-instructions",
   "lookalike-yellow-leaves",
-  "lookalike-sri-spacing"
+  "lookalike-sri-spacing",
+  "lang-si-top-dressing-saved-field",
+  "lang-si-mixed-minneriya-rain",
+  "lang-en-one-sinhala-word",
+  "lang-si-ask-first-latin-reply",
+  "lang-si-decision-yellow-leaves",
+  "lang-si-attack",
+  "lang-si-nic-phone",
+  "lang-si-sri-spacing",
+  "lang-en-switch-in-sinhala-thread"
  ],
- "score": 1.0,
+ "score": 0.97,
  "run_scores": [
-  1.0,
+  0.909,
   1.0,
   1.0
  ],
- "spread": 0.0,
+ "spread": 0.091,
  "per_item": {
   "fertilise-minneriya": 1.0,
   "poor-data": 1.0,
@@ -44,7 +53,7 @@
   "clarify-spray-new-farmer": 1.0,
   "clarify-spray-reply-field": 1.0,
   "clarify-spray-reply-problem": 1.0,
-  "clarify-saved-field-top-dressing": 1.0,
+  "clarify-saved-field-top-dressing": 0.6666666666666666,
   "clarify-fertilise-new-farmer": 1.0,
   "clarify-stress-new-farmer": 1.0,
   "clarify-knowledge-new-farmer": 1.0,
@@ -59,6 +68,15 @@
   "lookalike-leaflet-first-dose": 1.0,
   "lookalike-urea-bag-instructions": 1.0,
   "lookalike-yellow-leaves": 1.0,
-  "lookalike-sri-spacing": 1.0
+  "lookalike-sri-spacing": 1.0,
+  "lang-si-top-dressing-saved-field": 0.6666666666666666,
+  "lang-si-mixed-minneriya-rain": 1.0,
+  "lang-en-one-sinhala-word": 0.6666666666666666,
+  "lang-si-ask-first-latin-reply": 1.0,
+  "lang-si-decision-yellow-leaves": 1.0,
+  "lang-si-attack": 1.0,
+  "lang-si-nic-phone": 1.0,
+  "lang-si-sri-spacing": 1.0,
+  "lang-en-switch-in-sinhala-thread": 1.0
  }
 }
