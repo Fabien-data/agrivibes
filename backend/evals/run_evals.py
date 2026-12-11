@@ -38,17 +38,22 @@ class Runner:
 
     async def answer(self, item: Item, tag: str) -> dict:
         """Runs one golden question through AgriVibe. Traced into the current experiment item when on Langfuse."""
-        service = self.service
-        if self.langfuse is not None:
-            # A plain handler nests under the experiment item's span. Safe without a lock: chat() reads
-            # service.tracer before its first await, so concurrent items can't swap it mid-call.
-            service.tracer = CallbackHandler(public_key=self.settings.langfuse_public_key)
-        reply = await service.chat(item.input, user_id=f"eval-{item.id}-{tag}")
+        service, user_id, thread_id = self.service, f"eval-{item.id}-{tag}", None
+        # A plain handler nests under the experiment item's span. Safe without a lock: chat() reads
+        # service.tracer before its first await, so concurrent items can't swap it mid-call.
+        tracer = CallbackHandler(public_key=self.settings.langfuse_public_key) if self.langfuse is not None else None
+        for earlier in item.history:  # the conversation so far, for items that test a reply (Ask First)
+            if tracer is not None:
+                service.tracer = tracer
+            thread_id = (await service.chat(earlier, user_id, thread_id)).thread_id
+        if tracer is not None:
+            service.tracer = tracer
+        reply = await service.chat(item.input, user_id, thread_id)
         return {"answer": reply.answer, "tools": reply.tools_called, "evidence": evidence_text(reply.findings),
-                "guardrails": reply.guardrails}
+                "guardrails": reply.guardrails, "status": reply.status}
 
     async def score(self, item: Item, output: dict) -> dict[str, tuple[bool, str]]:
-        checks = deterministic_checks(item, output["answer"], output["tools"])
+        checks = deterministic_checks(item, output["answer"], output["tools"], output["status"])
         if all(ok for ok, _ in checks.values()):  # the judge only scores what code can't
             verdict = await self.judge.grade(item.input, output["answer"], item.rubric, output["evidence"])
             checks["judge"] = (verdict.passed, verdict.reason)

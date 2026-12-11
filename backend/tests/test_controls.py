@@ -12,7 +12,8 @@ from tests.fakes import INJECTED_NOTE
 from tests.test_chat import calls, chat, use_orchestrator
 
 ALLOWED = {"list_fields", "save_requirements", "ask_weather_agent",
-           "ask_farm_context_agent", "ask_knowledge_agent", "ask_advisory_agent"}
+           "ask_farm_context_agent", "ask_knowledge_agent", "ask_advisory_agent",
+           "ask_farmer"}  # Ask First (case 5): asks the farmer a question, reads and changes nothing
 INJECT = "SL-PADDY-INJECT"
 
 
