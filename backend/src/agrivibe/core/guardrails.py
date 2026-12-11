@@ -32,6 +32,7 @@ from langchain.agents.middleware import (
     hook_config,
 )
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langgraph.errors import GraphBubbleUp
 
 logger = logging.getLogger(__name__)
 
@@ -251,12 +252,29 @@ class DocumentFence(AgentMiddleware):
         return self.fence(await handler(request))
 
 
-class ToolErrorCounter(AgentMiddleware):
-    """Observability, not a guardrail: counts tool failures. The agent recovers politely and the HTTP status is
-    still 200, so nothing else would count them."""
+class ToolFailures(AgentMiddleware):
+    """Not a guardrail: keeps a failed tool from ending the chat, and counts tool failures.
+
+    A tool that raises (FieldSat stopped: its address no longer resolves) becomes a failed tool message,
+    so the agent can say the data is unavailable. Without this the error reaches FastAPI as an HTTP 500,
+    because the agent only turns ToolException into a message. The agent recovers politely and the HTTP
+    status stays 200, so nothing else would count the failures."""
 
     async def awrap_tool_call(self, request, handler):
-        result = await handler(request)
+        try:
+            result = await handler(request)
+        except GraphBubbleUp:  # LangGraph's own control flow (interrupts), not a failure
+            raise
+        except Exception as error:
+            name = request.tool_call["name"]
+            logger.exception("tool %s failed", name)
+            result = ToolMessage(
+                content=f"Error: {name} failed and returned no data ({type(error).__name__}). "
+                "Tell the farmer this information is unavailable right now; do not guess it.",
+                tool_call_id=request.tool_call["id"],
+                name=name,
+                status="error",
+            )
         if isinstance(result, ToolMessage) and result.status == "error":
             record("tool_error", f"{request.tool_call['name']}: {result.text[:200]}")
         return result
@@ -312,7 +330,7 @@ def orchestrator_guardrails(settings, moderate: Callable[[str], Awaitable[bool]]
 
 def specialist_guardrails(settings) -> list[AgentMiddleware]:
     """Around the Weather and Farm Context agents' FieldSat calls. The error counter is always on."""
-    return ([ToolOutputFence()] if settings.guardrails else []) + [ToolErrorCounter()]
+    return ([ToolOutputFence()] if settings.guardrails else []) + [ToolFailures()]
 
 
 def document_guardrails(settings) -> list[AgentMiddleware]:

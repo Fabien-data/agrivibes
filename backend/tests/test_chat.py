@@ -1,6 +1,8 @@
 import asyncio
+from dataclasses import replace
 
 from langchain_core.messages import AIMessage
+from langchain_core.tools import StructuredTool
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.store.memory import InMemoryStore
 
@@ -137,6 +139,33 @@ def test_a_failing_specialist_does_not_end_the_chat(client, vector_store):
     assert body["answer"] == "The weather data is unavailable right now."
     assert body["findings"]["weather"]["summary"].startswith("This agent failed")
     assert body["findings"]["weather"]["data"] == {}
+
+
+def test_fieldsat_down_does_not_end_the_chat(client, vector_store, monkeypatch):
+    async def fieldsat_down(load=load_fake_fieldsat):
+        """FieldSat's tools, with list_fields failing the way it does when the container is stopped."""
+        fieldsat = await load()
+
+        async def unreachable(**_):
+            raise ConnectionError("Temporary failure in name resolution")
+
+        down = StructuredTool.from_function(coroutine=unreachable, name="list_fields", description="Lists the fields.")
+        return replace(fieldsat, tools=[down if tool.name == "list_fields" else tool for tool in fieldsat.tools])
+
+    monkeypatch.setattr("tests.test_chat.load_fake_fieldsat", fieldsat_down)
+    use_orchestrator(
+        vector_store,
+        orchestrator=[
+            calls(("list_fields", {})),
+            AIMessage(content="I can't reach the satellite service right now, so I can't check your field."),
+        ],
+    )
+
+    response = client.post("/chat", json={"message": "Is my field stressed?", "user_id": "farmer-001"})
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "I can't reach the satellite service right now, so I can't check your field."
+    assert "tool_error" in response.json()["guardrails"]
 
 
 def test_follow_up_keeps_the_conversation(client, vector_store):

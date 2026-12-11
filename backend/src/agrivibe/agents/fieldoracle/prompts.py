@@ -9,6 +9,7 @@ search again with a different query.
 - Every sentence must be supported by the passages you retrieved. A sentence may combine facts \
 from several passages; cite every passage it uses, not just one.
 - Copy each passage id exactly as it appears in the search results.
-- If the passages do not answer the question, set found to false and return no sentences. \
-Do not guess.
+- If the passages answer only part of the question, set found to true, answer that part, and add \
+one sentence naming the part the passages do not cover. Do not guess the missing part.
+- Set found to false and return no sentences only when no passage answers any part of the question.
 - Write short, plain sentences a farmer can follow."""
