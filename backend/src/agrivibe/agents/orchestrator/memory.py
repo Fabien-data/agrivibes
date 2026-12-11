@@ -13,6 +13,7 @@ from typing import Annotated, Any, NotRequired, TypedDict
 
 from langchain.agents import AgentState
 from langchain.agents.middleware import ModelRequest, dynamic_prompt
+from langgraph.store.base import BaseStore
 
 
 @dataclass
@@ -58,6 +59,15 @@ class AgriVibeState(AgentState):
     findings: Annotated[dict[str, Finding], merge_findings]
 
 
+def saved_field(store: BaseStore | None, user_id: str) -> dict[str, str] | None:
+    """The farmer's saved field and crop from the store, or None.
+
+    Without a store (the orchestrator was built without one) there is nothing to remember.
+    """
+    saved = store.get(("farmers", user_id), "farm") if store else None
+    return saved.value if saved else None
+
+
 @dynamic_prompt
 def remember_the_farm(request: ModelRequest[FarmerContext]) -> str:
     """Adds the farmer's saved field, from the store, to the orchestrator's system prompt.
@@ -66,10 +76,7 @@ def remember_the_farm(request: ModelRequest[FarmerContext]) -> str:
     farmer talked about last time.
     """
     prompt = request.system_prompt or ""
-    store = request.runtime.store
-    # Without a store (the orchestrator was built without one) there is nothing to remember.
-    saved = store.get(("farmers", request.runtime.context.user_id), "farm") if store else None
-    if saved is None:
+    farm = saved_field(request.runtime.store, request.runtime.context.user_id)
+    if farm is None:
         return prompt
-    farm = saved.value
     return prompt + f"\n\nThis farmer's saved field is {farm['field_id']} ({farm['crop']}). Use it when they do not name a field."
