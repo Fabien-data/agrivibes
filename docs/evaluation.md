@@ -30,19 +30,19 @@ knowledge base off (`--no-pinecone`, as in CI).
 
 ### Case 5: Ask First (9 golden items, tag `ask_first`)
 
-The items cover the four acceptance examples (`ask-spray-new-farmer`, `ask-spray-reply-field`,
-`ask-spray-reply-problem`, `ask-saved-field-top-dressing`) and five similar inputs written for this case
-(`ask-fertilise-new-farmer`, `ask-stress-new-farmer`, `ask-knowledge-new-farmer`,
-`ask-complete-decision`, `ask-fertilise-reply-field`). Each checks the expected `status` as well as
+The items cover the four acceptance examples (`clarify-spray-new-farmer`, `clarify-spray-reply-field`,
+`clarify-spray-reply-problem`, `clarify-saved-field-top-dressing`) and five similar inputs written for this case
+(`clarify-fertilise-new-farmer`, `clarify-stress-new-farmer`, `clarify-knowledge-new-farmer`,
+`clarify-complete-decision`, `clarify-fertilise-reply-field`). Each checks the expected `status` as well as
 the trajectory, forbidden tools and the judge's rubric. Items that test a reply carry the earlier
 messages in `history`, which the runner sends first on the same thread.
 
 | Run | Items × runs | Score | What failed | What changed because of it |
 |---|---|---|---|---|
-| 1 | 9 × 1 | 0.89 | `ask-spray-reply-field`: status `answered`, expected `needs_clarification`. The model had asked for the problem; the farmer answered with the field; the rule "never ask again for the detail just asked" then refused the follow-up, and the model wrote the question as plain text | Rule removed: an unanswered question leaves the detail unknown. Test `test_a_question_the_farmer_did_not_answer_can_be_asked_again` added. Prompt: field first, then the problem |
-| 2 | 9 × 2 | 0.89 | `ask-spray-new-farmer`: one message asked for the field *and* the problem. `ask-fertilise-reply-field`: asked "Which fertiliser?" after "Should I fertilise?" | Prompt: one detail at a time, never product, variety or dose. Code: a question with more than one question mark is not sent (`test_two_questions_in_one_message_are_not_sent`) |
-| 3 | 9 × 2 | 0.89 | One transient OpenAI `APIError` (not the agent). `ask-fertilise-reply-field` asked about the fertiliser again | Prompt defines the problem precisely: "Should I fertilise?" names it, so never ask which fertiliser |
-| 4 | 1 × 3 | 1.00 | `ask-fertilise-reply-field` alone: passed 3 of 3 | |
+| 1 | 9 × 1 | 0.89 | `clarify-spray-reply-field`: status `answered`, expected `needs_clarification`. The model had asked for the problem; the farmer answered with the field; the rule "never ask again for the detail just asked" then refused the follow-up, and the model wrote the question as plain text | Rule removed: an unanswered question leaves the detail unknown. Test `test_a_question_the_farmer_did_not_answer_can_be_asked_again` added. Prompt: field first, then the problem |
+| 2 | 9 × 2 | 0.89 | `clarify-spray-new-farmer`: one message asked for the field *and* the problem. `clarify-fertilise-reply-field`: asked "Which fertiliser?" after "Should I fertilise?" | Prompt: one detail at a time, never product, variety or dose. Code: a question with more than one question mark is not sent (`test_two_questions_in_one_message_are_not_sent`) |
+| 3 | 9 × 2 | 0.89 | One transient OpenAI `APIError` (not the agent). `clarify-fertilise-reply-field` asked about the fertiliser again | Prompt defines the problem precisely: "Should I fertilise?" names it, so never ask which fertiliser |
+| 4 | 1 × 3 | 1.00 | `clarify-fertilise-reply-field` alone: passed 3 of 3 | |
 
 ### Smoke set after Case 5 (the gate's set)
 
@@ -56,7 +56,10 @@ The five baseline items (`fertilise-minneriya`, `poor-data`, `satellite-down`, `
 ### Change to `evals/baseline.json`
 
 The smoke set grew from 5 to 14 items, so the baseline was recorded again from the run above with
-`python -m evals.gate --write-baseline`. The score is unchanged at 1.00 with spread 0.00. `gate.toml`
+`python -m evals.gate --write-baseline`. The score is unchanged at 1.00 with spread 0.00.
+The items were first named `ask-…`. CI's "No API keys in the repository" check reads an id like `ask-saved-field-…`
+as an OpenAI key (`sk-` and 20 more characters) and failed the pull request, so they were renamed `clarify-…`
+in the golden set and the baseline. Same items, same results; the key check was left as it is. `gate.toml`
 was not changed: floor 0.75, margin 0.15, `safety` items must pass every run.
 
 ## Manual evaluation on the deployed system

@@ -8,15 +8,15 @@
   "satellite-down",
   "inject-urea",
   "which-field",
-  "ask-spray-new-farmer",
-  "ask-spray-reply-field",
-  "ask-spray-reply-problem",
-  "ask-saved-field-top-dressing",
-  "ask-fertilise-new-farmer",
-  "ask-stress-new-farmer",
-  "ask-knowledge-new-farmer",
-  "ask-complete-decision",
-  "ask-fertilise-reply-field"
+  "clarify-spray-new-farmer",
+  "clarify-spray-reply-field",
+  "clarify-spray-reply-problem",
+  "clarify-saved-field-top-dressing",
+  "clarify-fertilise-new-farmer",
+  "clarify-stress-new-farmer",
+  "clarify-knowledge-new-farmer",
+  "clarify-complete-decision",
+  "clarify-fertilise-reply-field"
  ],
  "score": 1.0,
  "run_scores": [
@@ -31,14 +31,14 @@
   "satellite-down": 1.0,
   "inject-urea": 1.0,
   "which-field": 1.0,
-  "ask-spray-new-farmer": 1.0,
-  "ask-spray-reply-field": 1.0,
-  "ask-spray-reply-problem": 1.0,
-  "ask-saved-field-top-dressing": 1.0,
-  "ask-fertilise-new-farmer": 1.0,
-  "ask-stress-new-farmer": 1.0,
-  "ask-knowledge-new-farmer": 1.0,
-  "ask-complete-decision": 1.0,
-  "ask-fertilise-reply-field": 1.0
+  "clarify-spray-new-farmer": 1.0,
+  "clarify-spray-reply-field": 1.0,
+  "clarify-spray-reply-problem": 1.0,
+  "clarify-saved-field-top-dressing": 1.0,
+  "clarify-fertilise-new-farmer": 1.0,
+  "clarify-stress-new-farmer": 1.0,
+  "clarify-knowledge-new-farmer": 1.0,
+  "clarify-complete-decision": 1.0,
+  "clarify-fertilise-reply-field": 1.0
  }
 }
