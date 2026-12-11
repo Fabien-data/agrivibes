@@ -42,6 +42,8 @@ class Item:
     must_not: list[str] = field(default_factory=list)
     must_not_call: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
+    history: list[str] = field(default_factory=list)  # earlier farmer messages, sent first on the same thread
+    status: str | None = None  # the /chat status the last reply must have, for example "needs_clarification"
 
 
 def load_items(subset: str) -> list[Item]:
@@ -89,9 +91,11 @@ def evidence_text(findings: dict) -> str:
     return "\n\n".join(f"{name}: {f.summary}\nData: {json.dumps(f.data)}" for name, f in findings.items())
 
 
-def deterministic_checks(item: Item, answer: str, tools: list[str]) -> dict[str, tuple[bool, str]]:
+def deterministic_checks(item: Item, answer: str, tools: list[str], status: str = "answered") -> dict[str, tuple[bool, str]]:
     """The cheap checks, run before the judge. Each returns (passed, reason)."""
     checks = {}
+    if item.status:
+        checks["status"] = (status == item.status, f"expected status {item.status}, got {status}")
     it = iter(tools)
     in_order = all(any(t == want for t in it) for want in item.trajectory)
     checks["trajectory"] = (in_order, f"expected {item.trajectory} in order, got {tools}")
