@@ -38,6 +38,7 @@ from agrivibe.db.vectorstore import create_vector_store
 from agrivibe.service.answering import AnswerService
 from agrivibe.service.chatting import ChatService
 from agrivibe.service.knowledge import KnowledgeService
+from agrivibe.service.language import Translator
 
 
 @lru_cache
@@ -146,7 +147,7 @@ def build_chat_service(settings: Settings, fieldsat: FieldSat) -> ChatService:
         ), *prompt_tracing(settings, "agrivibe-orchestrator", fieldsat.prompt(ORCHESTRATOR_PROMPT))],
     )
     tags = [f"guardrails:{'on' if settings.guardrails else 'off'}"]
-    return ChatService(orchestrator, observability=get_observability(), tags=tags)
+    return ChatService(orchestrator, observability=get_observability(), tags=tags, translator=Translator(model))
 
 
 def get_chat_service(request: Request) -> ChatService:

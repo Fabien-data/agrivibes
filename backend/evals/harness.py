@@ -29,6 +29,7 @@ from agrivibe.core.guardrails import (
 from agrivibe.core.llm import create_chat_model
 from agrivibe.service.chatting import ChatService
 from agrivibe.service.knowledge import KnowledgeService
+from agrivibe.service.language import Translator
 from tests.fakes import FakeVectorStore, load_fake_fieldsat
 
 GOLDEN = Path(__file__).parent / "golden.jsonl"
@@ -47,11 +48,12 @@ class Item:
     tags: list[str] = field(default_factory=list)
     history: list[str] = field(default_factory=list)  # earlier farmer messages, sent first on the same thread
     status: str | None = None  # the /chat status the last reply must have, for example "needs_clarification"
+    language: str | None = None  # the /chat language the last reply must have, "en" or "si" (Case 7)
 
 
 def load_items(subset: str) -> list[Item]:
     """The golden items: 'smoke' (CI), 'full' (everything), or one item id."""
-    items = [Item(**json.loads(line)) for line in GOLDEN.read_text().splitlines() if line.strip()]
+    items = [Item(**json.loads(line)) for line in GOLDEN.read_text(encoding="utf-8").splitlines() if line.strip()]
     if subset == "full":
         return items
     return [i for i in items if subset in i.tags or i.id == subset]
@@ -86,7 +88,7 @@ async def build_service(settings: Settings, use_pinecone: bool) -> ChatService:
         store=InMemoryStore(),
         guardrails=orchestrator_guardrails(settings, moderate),
     )
-    return ChatService(orchestrator)
+    return ChatService(orchestrator, translator=Translator(model))
 
 
 def pinecone_available(settings: Settings) -> bool:
@@ -99,11 +101,15 @@ def evidence_text(findings: dict) -> str:
     return "\n\n".join(f"{name}: {f.summary}\nData: {json.dumps(f.data)}" for name, f in findings.items())
 
 
-def deterministic_checks(item: Item, answer: str, tools: list[str], status: str = "answered") -> dict[str, tuple[bool, str]]:
+def deterministic_checks(
+    item: Item, answer: str, tools: list[str], status: str = "answered", language: str = "en"
+) -> dict[str, tuple[bool, str]]:
     """The cheap checks, run before the judge. Each returns (passed, reason)."""
     checks = {}
     if item.status:
         checks["status"] = (status == item.status, f"expected status {item.status}, got {status}")
+    if item.language:
+        checks["language"] = (language == item.language, f"expected language {item.language}, got {language}")
     it = iter(tools)
     in_order = all(any(t == want for t in it) for want in item.trajectory)
     checks["trajectory"] = (in_order, f"expected {item.trajectory} in order, got {tools}")

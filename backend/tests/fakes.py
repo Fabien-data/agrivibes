@@ -163,3 +163,31 @@ def fake_fieldsat() -> FastMCP:
 async def load_fake_fieldsat() -> FieldSat:
     """The fake server's tools and instructions, read by the app's own load_fieldsat."""
     return await load_fieldsat(fake_fieldsat())
+
+
+class FakeTranslator:
+    """Stands in for the translation model. Records what it was sent, as ("in" | "out", text).
+
+    Args:
+        to_english: The English for each Sinhala message a test sends (after PII is hidden).
+        to_sinhala: Makes the "Sinhala" answer. By default it marks the English and keeps every number.
+        fail: "in" or "out" to make that direction raise, as the model would when it is down.
+    """
+
+    def __init__(self, to_english=None, to_sinhala=None, fail=None):
+        self.english = to_english or {}
+        self.sinhala = to_sinhala or (lambda text: f"සිංහලෙන්: {text}")
+        self.fail = fail
+        self.sent = []
+
+    async def to_english(self, text, config=None):
+        self.sent.append(("in", text))
+        if self.fail == "in":
+            raise ConnectionError("translation model unreachable")
+        return self.english[text]
+
+    async def to_sinhala(self, text, config=None):
+        self.sent.append(("out", text))
+        if self.fail == "out":
+            raise ConnectionError("translation model unreachable")
+        return self.sinhala(text)

@@ -64,6 +64,11 @@ class ChatResponse(BaseModel):
         default_factory=list,
         description="Guardrails that fired on this turn, and tool_error when a tool failed (Lesson 3).",
     )
+    language: Literal["en", "si"] = Field(
+        default="en",
+        description="The conversation's language (Case 7). With \"si\" the answer is Sinhala, or English with a "
+        "Sinhala note when its translation could not be checked.",
+    )
 
 
 class FeedbackRequest(BaseModel):
