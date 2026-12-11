@@ -4,7 +4,7 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 
 from agrivibe.agents.orchestrator.memory import FarmerContext
-from agrivibe.core.guardrails import start_recording
+from agrivibe.core.guardrails import redact_pii, start_recording
 from agrivibe.core.tracing import Observability, run_config
 from agrivibe.models.chat import ChatResponse
 from agrivibe.service.answering import current_turn
@@ -74,15 +74,17 @@ class ChatService:
         last = result["messages"][-1]
         # ask_farmer ends the turn with its question (return_direct), so a turn that asked ends with its reply.
         asked = isinstance(last, ToolMessage) and last.name == "ask_farmer"
+        # Safety Net: the model never sees the farmer's NIC or phone number (PIIMiddleware), but documents and tool
+        # output can carry them too. This is the one place every reply leaves the backend, so hide them here.
         return ChatResponse(
-            message=message,
+            message=redact_pii(message),
             user_id=user_id,
             thread_id=thread_id,
-            answer=last.text,
+            answer=redact_pii(last.text),
             status="needs_clarification" if asked else "answered",
             tools_called=tools_called(current_turn(result["messages"])),
             requirements=result.get("requirements"),
-            findings=result.get("findings") or {},
+            findings=redact_pii(result.get("findings") or {}),
             trace_id=trace_id,
             guardrails=sorted({name for name, _ in events}),
         )
