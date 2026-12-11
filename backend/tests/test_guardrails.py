@@ -42,6 +42,13 @@ def test_traces_never_store_a_phone_number():
     assert masked == {"input": "call [REDACTED_PHONE]", "messages": [{"content": "or [REDACTED_PHONE]"}]}
 
 
+def test_nic_next_to_sinhala_letters_is_redacted():
+    # Sinhala suffixes are written straight onto a number ("912345678V-yi"), with no space before them.
+    assert redact_pii("912345678Vයි") == "[REDACTED_NIC]යි"
+    assert redact_pii("199112345678ක්") == "[REDACTED_NIC]ක්"
+    assert redact_pii("abc912345678V") == "abc912345678V"  # glued to Latin letters: not an NIC, as before
+
+
 def test_flagged_input_is_refused_before_any_model_call(client, vector_store):
     _, models = use_orchestrator(vector_store, settings=ON, moderate=always_flagged,
                                  orchestrator=[AIMessage(content="never sent")])
