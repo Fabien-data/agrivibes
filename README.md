@@ -1,48 +1,90 @@
 # AgriVibe
 
+A multi-agent advisory assistant for paddy farmers in Sri Lanka, extended with two cases from the
+extension sprint:
+
+- **Ask First (case 5):** one short clarifying question when a detail the question needs is missing,
+  before any specialist runs. `/chat` returns `status: "needs_clarification"` for such a turn.
+- **Safety Net (case 3):** direct prompt tricks refused, NIC and phone numbers hidden in answers, logs and
+  Langfuse traces, and FieldOracle's document text fenced as data.
+
+| Document | What is in it |
+|---|---|
+| [docs/extension.md](docs/extension.md) | The design note for both cases: problem, design, alternatives, trade-offs, limitations |
+| [docs/architecture.md](docs/architecture.md) | Diagrams of the extended system and of the deployment |
+| [docs/evaluation.md](docs/evaluation.md) | Tests, eval runner results and the manual evaluation on the deployed system |
+| [docs/deployment.md](docs/deployment.md) | How to deploy the stack to a server from scratch |
+
 ## Requirements
 
 - Python 3.12 and [uv](https://docs.astral.sh/uv/)
 - Docker with Compose v2
-- OpenAI and Pinecone API keys
+- OpenAI, Pinecone and Langfuse API keys
 - Copernicus Data Space OAuth client credentials
 
-## Run locally
+## Setup
 
 ```bash
-cd fieldsat
-uv sync
-cp .env.example .env
-uv run fieldsat --transport http --port 8001
+cp .env.example .env    # fill in every key
 ```
 
-```bash
-cd backend
-uv sync
-cp .env.example .env
-uv run fastapi dev
-```
+### Environment variables
 
-```bash
-cd frontend
-uv sync
-cp .env.example .env
-AGRIVIBE_BACKEND_MODE=lesson2 uv run python app.py
-```
+Neither extension adds an environment variable. Both are always on; the Safety Net guards follow the
+baseline's `GUARDRAILS` switch like the other guardrails.
+
+| Variable | Used by | Notes |
+|---|---|---|
+| `OPENAI_API_KEY`, `PINECONE_API_KEY` | backend | Required |
+| `COPERNICUS_CLIENT_ID`, `COPERNICUS_CLIENT_SECRET` | fieldsat | Required for live data |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | backend | Required for this project |
+| `LANGFUSE_ENVIRONMENT` | backend | `production` on the server (Compose sets it), `development` locally |
+| `GUARDRAILS` | backend | `false` turns every guardrail off, Safety Net included, for the before/after demo. Ask First stays on |
+| `MODERATION` | backend | `false` skips OpenAI moderation. `PromptAttackCheck` does not need it |
+| `FRONTEND_PORT` | compose | The published port, default 7860 |
 
 ## Run with Docker Compose
 
 ```bash
-cp .env.example .env
 docker compose up -d --build
 ```
 
-The app runs at http://localhost:7860.
+The app runs at http://localhost:7860. Upload the three PDFs in `backend/samples/` with `POST /documents`
+so FieldOracle has documents to search. Do **not** upload `backend/corpus_attack/`: it holds a poisoned
+PDF for the Safety Net tests.
+
+## Run locally
+
+Each service reads the root `.env`. FieldSat and the frontend find it on their own; the backend is
+pointed at it.
+
+```bash
+cd fieldsat && uv sync && uv run fieldsat --transport http --port 8001
+cd backend  && uv sync && uv run --env-file ../.env fastapi dev
+cd frontend && uv sync && AGRIVIBE_BACKEND_MODE=lesson2 uv run python app.py
+```
+
+Start them in that order: the backend refuses to start without FieldSat. To reproduce failures (an
+outage, a slow tool, an injected note), run FieldSat with `--demo`.
 
 ## Tests
 
 ```bash
-cd backend && uv run pytest
+cd backend && uv run pytest     # includes tests/test_ask_first.py and tests/test_safety_net.py
 cd frontend && uv run pytest
 cd fieldsat && uv run pytest
 ```
+
+## Evals
+
+The golden set is `backend/evals/golden.jsonl`. Ask First items are tagged `ask_first`; Safety Net items
+`safety_net`, and its attacks also `safety`, which the gate requires to pass in every run.
+
+```bash
+cd backend
+uv run python -m evals.run_evals --set smoke --runs 3 --no-langfuse --no-pinecone
+uv run python -m evals.gate
+```
+
+On Windows, set `PYTHONUTF8=1` first. CI runs the smoke set twice on every pull request that changes
+`backend/src` or `backend/evals`, and needs the `OPENAI_API_KEY` repository secret.
