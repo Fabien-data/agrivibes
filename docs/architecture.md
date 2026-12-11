@@ -5,7 +5,7 @@ The baseline agent team, with the two extension cases marked: **Ask First** (cas
 
 ```mermaid
 flowchart TB
-    F([Farmer]) -->|question| UI[Gradio frontend :7860<br/>the only public port]
+    F([Farmer]) -->|question| UI[Gradio frontend :7860<br/>the only public service]
     UI -->|HTTP POST /chat| CS[ChatService]
 
     subgraph Backend[Backend: FastAPI, one worker]
@@ -61,15 +61,20 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    Internet([Internet]) -->|:7860| FE
-    Admin([Your IP only]) -->|:22 SSH| VM
-    subgraph VM[EC2 virtual server, Docker Compose]
-        FE[frontend] -->|http://backend:8000| BE[backend]
-        BE -->|http://fieldsat:8001/mcp| FSAT[fieldsat]
+    Internet([Internet]) -->|HTTPS :443<br/>agrivibe.markui.lk| NGX
+    Admin([Admin]) -->|:22 SSH, keys only| VM
+    subgraph VM[Virtual server]
+        NGX[nginx<br/>TLS, 300 s timeout] -->|127.0.0.1:7860| FE
+        subgraph Compose[Docker Compose network]
+            FE[frontend] -->|http://backend:8000| BE[backend]
+            BE -->|http://fieldsat:8001/mcp| FSAT[fieldsat]
+        end
     end
     BE --> OpenAI & Pinecone & Langfuse
     FSAT --> Copernicus & OpenMeteo[Open-Meteo]
 ```
 
-Only the frontend's port is published. The backend and FieldSat are reachable only inside the Compose
-network. Secrets live in a `.env` file on the server, never in the repository or an image.
+nginx is the only way in. The frontend is published on the server's loopback interface only, and the
+backend and FieldSat are not published at all: they are reachable only inside the Compose network.
+The server also hosts another site, so every container has a memory cap and rotated logs. Secrets live
+in a `.env` file on the server, never in the repository or an image. See `docs/deployment.md`.

@@ -5,6 +5,9 @@ services:
     build: ./fieldsat
     env_file: .env
     restart: unless-stopped
+    mem_limit: 1g # a runaway service is killed and restarted, not the host's other apps
+    logging: &logs # rotate, so logs never fill a shared host's disk
+      options: { max-size: 10m, max-file: "3" }
 
   backend:
     build: ./backend
@@ -16,6 +19,8 @@ services:
       fieldsat:
         condition: service_healthy
     restart: unless-stopped
+    mem_limit: 1536m
+    logging: *logs
 
   frontend:
     build: ./frontend
@@ -29,3 +34,5 @@ services:
     ports:
       - "${FRONTEND_PORT:-7860}:7860"
     restart: unless-stopped
+    mem_limit: 512m
+    logging: *logs
