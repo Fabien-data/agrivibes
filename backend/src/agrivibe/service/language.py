@@ -112,7 +112,9 @@ def translation_prompt(source: str, target: str) -> str:
 
 
 TO_ENGLISH = translation_prompt("Sinhala, or Sinhala mixed with English,", "English")
-TO_SINHALA = translation_prompt("English", "simple Sinhala, ending sentences with a full stop (.), never ।,")
+TO_SINHALA = translation_prompt(
+    "English", "simple Sinhala, ending a statement with a full stop (.) and a question with a question mark (?), never ।,"
+)
 
 
 class Translator:
