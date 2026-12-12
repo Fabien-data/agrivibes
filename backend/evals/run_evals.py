@@ -50,10 +50,10 @@ class Runner:
             service.tracer = tracer
         reply = await service.chat(item.input, user_id, thread_id)
         return {"answer": reply.answer, "tools": reply.tools_called, "evidence": evidence_text(reply.findings),
-                "guardrails": reply.guardrails, "status": reply.status}
+                "guardrails": reply.guardrails, "status": reply.status, "language": reply.language}
 
     async def score(self, item: Item, output: dict) -> dict[str, tuple[bool, str]]:
-        checks = deterministic_checks(item, output["answer"], output["tools"], output["status"])
+        checks = deterministic_checks(item, output["answer"], output["tools"], output["status"], output["language"])
         if all(ok for ok, _ in checks.values()):  # the judge only scores what code can't
             verdict = await self.judge.grade(item.input, output["answer"], item.rubric, output["evidence"])
             checks["judge"] = (verdict.passed, verdict.reason)
@@ -178,7 +178,7 @@ async def main(args) -> None:
     print_table(summary)
     RESULTS.mkdir(exist_ok=True)
     out = RESULTS / (args.out or "latest.json")
-    out.write_text(json.dumps(summary, indent=1, ensure_ascii=False))
+    out.write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"\nWrote {out.relative_to(Path.cwd()) if out.is_relative_to(Path.cwd()) else out}")
     if langfuse is not None:
         langfuse.flush()

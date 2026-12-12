@@ -40,7 +40,8 @@ logger = logging.getLogger(__name__)
 PHONE_PATTERN = r"(?:\+94|0)[\s-]?7\d(?:[\s-]?\d){7}"
 PHONE = re.compile(PHONE_PATTERN)
 # Sri Lankan National Identity Card numbers: the old 9 digits plus V or X, or the new 12 digits.
-NIC_PATTERN = r"\b(?:\d{9}[VvXx]|\d{12})\b"
+# Not \b: it counts Sinhala letters as word characters, so "912345678Vයි" would slip through.
+NIC_PATTERN = r"(?<![0-9A-Za-z])(?:\d{9}[VvXx]|\d{12})(?![0-9A-Za-z])"
 NIC = re.compile(NIC_PATTERN)
 # Text in tool output that talks to the model instead of describing the field. Deterministic, so it is cheap
 # and explainable, and it misses paraphrases. That is why the injection case is also in the eval gate.

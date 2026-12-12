@@ -55,7 +55,7 @@ def main() -> int:
     parser.add_argument("--baseline", default=str(HERE / "baseline.json"))
     parser.add_argument("--write-baseline", action="store_true")
     args = parser.parse_args()
-    results = json.loads(Path(args.results).read_text())
+    results = json.loads(Path(args.results).read_text(encoding="utf-8"))
 
     if args.write_baseline:
         keep = {k: results[k] for k in ("created", "set", "runs", "items", "score", "run_scores", "spread", "per_item")}
