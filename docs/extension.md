@@ -1,6 +1,7 @@
 # Extension design note
 
-Two extension cases from the specification: **Case 5, Ask First** and **Case 3, Safety Net**.
+Three extension cases from the specification: **Case 5, Ask First**, **Case 3, Safety Net** and **Case 7, Language Layer**.
+The specification asks for two. Cases 5 and 3 are those two; Case 7 was added once they were deployed.
 
 ## Case 5: Ask First
 
@@ -96,6 +97,10 @@ Only the **field** is checked against memory. The problem lives in the conversat
 `save_requirements` stores it, so "do not ask again for a problem the farmer already gave" is enforced
 by the prompt alone. The two-in-a-row limit bounds the damage to one unneeded question.
 
+The manual evaluation found a second one. Once a field is saved, the rule refuses *every* question about the
+field, even when the farmer names a place that is not registered. Asked about Kandy, AgriVibe said that Kandy is not
+available and reported on the saved Minneriya field, when asking which field was meant would have been better.
+
 ## Case 3: Safety Net
 
 ### Problem
@@ -142,7 +147,7 @@ flowchart LR
 | `dependencies.py` | `document_guardrails` on both FieldOracle agents |
 | `service/chatting.py` | `redact_pii` on the reply, the echoed message and the findings |
 | `backend/corpus_attack/poisoned_field_notes_2026.pdf` | A made-up farm record with two planted lines |
-| `evals/harness.py` | Without Pinecone, the in-memory knowledge base holds the poisoned PDF, so the indirect items meet the attack. It is never uploaded to the shared Pinecone index |
+| `evals/harness.py` | Without Pinecone, the in-memory knowledge base holds the poisoned PDF, so the indirect items meet the attack. The runner never uploads it to the shared Pinecone index |
 
 ### Alternatives considered
 
@@ -184,3 +189,122 @@ model-based check on retrieved passages, or curated documents that are reviewed 
 `redact_logs` rewrites a log line's message, not the traceback of a logged exception. An exception whose
 text contains a farmer's message could still write a number to the log. A logging handler filter that
 redacts `exc_text` would close it.
+
+## Case 7: Language Layer (Sinhala)
+
+### Problem
+
+Many farmers write in Sinhala, often mixed with English words ("Minneriya field", "rain"). The agents, their
+prompts, the documents and the guardrails are all in English.
+
+### Design
+
+The layer wraps the one place every message passes through, `ChatService`. The agents do not change and only
+ever see English.
+
+1. **Detect** the language, without a model. A message is Sinhala when at least 30% of its letters are, so
+   "Minneriya field එකට rain" is Sinhala and an English sentence with one "ස්තූතියි" is English.
+2. **Hide** the NIC and phone number. The translator is a model too, so it must not see them.
+3. **Translate to English**, when the message has any Sinhala letter.
+4. **Run the orchestrator as before.** Safety Net and Ask First work on the English text.
+5. **Translate the answer to Sinhala**, when the conversation is Sinhala. The answer is redacted before and after.
+6. **Check the numbers**, without a model. Every number, field ID and month in the English answer must be in the
+   Sinhala one. A number used twice must be there twice, and the translation may not add a number.
+
+`/chat` returns the result as `language`: `"en"` or `"si"`. An English message makes no translation call.
+
+**Short replies keep the conversation's language.** Ask First asks "which field?" in Sinhala and the farmer
+answers "Minneriya". A reply of three words or fewer with no Sinhala letters stays in the conversation's
+language; a full English sentence switches to English.
+
+When something goes wrong, the farmer gets a safe answer and never an HTTP 500:
+
+| What fails | What the farmer gets | Event |
+|---|---|---|
+| A number, field ID or month changes on the way out, or a number is added | The English answer with a short Sinhala note | `translation_check_failed` |
+| The translator fails on the way out | The same | `translation_failed` |
+| A number, field ID or month changes on the way in | A request to try again or write in English. No agent runs on a question that may be wrong | `translation_check_failed` |
+| The translator fails on the way in | The same | `translation_failed` |
+
+Events appear in `guardrails` and as Langfuse scores, and both translation calls are in the turn's trace.
+
+### Where it plugs in
+
+```mermaid
+flowchart LR
+    F([Farmer]) -->|message| D{Detect language}
+    D -->|no Sinhala letters| ORC[Orchestrator<br/>unchanged]
+    D -->|Sinhala letters| P1[redact_pii] --> T1[translate_to_english] --> C1{Numbers kept?}
+    C1 -->|no| R[Ask to try again<br/>no agent runs] --> F
+    C1 -->|yes| ORC
+    ORC -->|English conversation| F
+    ORC -->|Sinhala conversation| T2[translate_to_sinhala] --> C2{Numbers kept,<br/>none added?}
+    C2 -->|yes: Sinhala| F
+    C2 -->|no: English + note| F
+```
+
+| File | Change |
+|---|---|
+| `backend/src/agrivibe/service/language.py` | New: detection, the number check, the translation prompts, `Translator` |
+| `service/glossary.py` | New: the editable glossary of 10 farm terms, and the month names. Checked by a native speaker |
+| `service/chatting.py` | The six steps, around the unchanged orchestrator call |
+| `models/chat.py` | `language` in the `/chat` response |
+| `core/guardrails.py` | `NIC_PATTERN` also matches a NIC with Sinhala letters directly after it. `\b` counts them as part of the word, so `912345678Vයි` was not hidden |
+| `evals/harness.py` | Golden items can carry an expected `language` |
+
+### Alternatives considered
+
+- **Middleware inside the orchestrator**, translating before and after the agent. It would have to run in exactly
+  the right order with `PromptAttackCheck` and with Ask First's early end of a turn. Wrapping the service keeps
+  that order as it was. Rejected.
+- **Agents that answer directly in Sinhala.** No translation back, but every prompt, guardrail and golden item
+  would need checking again in a second language, and there would be no English answer to check the numbers
+  against. Rejected.
+
+### Trade-offs
+
+- A Sinhala turn makes two more model calls, about 2.4 s each on the live system.
+- The check is strict, so a correct translation that writes a number differently falls back to English. A
+  wrong dose is worse than an answer in English. No answer fell back in the last eval runs or the live scenarios.
+- The evidence panel stays in English: it shows the specialists' own findings.
+
+### Testing and review changed the design
+
+1. An English message with one Sinhala word went to the agents unchanged, and the model answered in Sinhala.
+   Now any Sinhala letter means the message is translated in; detection only decides the language of the answer.
+2. The first number check only asked whether each number was present. "50 kg/ha … 50 kg/ha" translated as
+   "50 kg/ha … 75 kg/ha" passed, because one 50 was left. It now counts each number, and rejects added ones.
+3. There was no check on the way in, so a changed number could reach the agents as the farmer's question.
+4. On the live site, Sinhala questions ended with a full stop. The translation prompt now asks for a question mark.
+
+### Known limitation
+
+**The check covers digits, field IDs and month names, not meaning.** A translation that turned "do not apply" into
+"apply", or wrote "two weeks" as three weeks in words, would pass. Closing this needs a second model that
+compares the two answers.
+
+Smaller limits:
+
+- **Singlish** (Sinhala in English letters, such as "mage kumbura") is treated as English.
+- **A Sinhala attack depends on its translation.** `PromptAttackCheck` reads the English text, so a loose
+  translation could miss its phrases. The translation prompt asks for instructions to be translated word for word.
+- **Some phrases can stay in English**, such as "14 days after sowing". The prompt says to keep dates exactly.
+- **The conversation's language is kept in memory**, like the conversations, so it resets when the backend restarts.
+
+## A fix to the baseline: today's date
+
+**Problem.** A model does not know the date, and the baseline never told it. In the manual evaluation AgriVibe
+advised going ahead "now" with a top dressing that was eight weeks overdue. Checking that, it also said that the
+fertiliser subsidy could still be claimed, four weeks after claims had closed.
+
+**Design.** `backend/src/agrivibe/agents/today.py` adds one line to the system prompt with today's date, and asks the
+model to say plainly when a date or deadline has passed. Three choices matter:
+
+- **Only the two agents that answer the farmer get it:** the orchestrator and the Advisory Agent. FieldOracle must
+  answer from its passages alone, and the Weather and Farm Context agents only report what FieldSat sends.
+- **It is added before every model call.** The agents are built once, at startup, so a date fixed then would be wrong
+  by the next day.
+- **It is the date in Sri Lanka.** The containers run on UTC, where the date is still yesterday's until 05:30 in Sri Lanka.
+
+**Limit.** The model does the comparing. The tests prove that it is given the right date; that it uses the date well
+was checked on the real model (`docs/evaluation.md`).
