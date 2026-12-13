@@ -7,6 +7,7 @@ from agrivibe.agents.orchestrator.clarify import AskFirst
 from agrivibe.agents.orchestrator.memory import AgriVibeState, FarmerContext, remember_the_farm
 from agrivibe.agents.orchestrator.prompts import SYSTEM_PROMPT
 from agrivibe.agents.orchestrator.tools import make_specialist_tools, save_requirements
+from agrivibe.agents.today import todays_date
 from agrivibe.core.guardrails import ToolFailures
 from agrivibe.core.mcp import FieldSat, pick_tools
 
@@ -54,7 +55,7 @@ def build_orchestrator(
         system_prompt=fieldsat.prompt(SYSTEM_PROMPT),
         # AskFirst adds the ask_farmer tool. It is a feature, not a guardrail, so GUARDRAILS=false keeps it.
         # ToolFailures, innermost, turns list_fields failing (FieldSat down) into a message instead of an HTTP 500.
-        middleware=[*guardrails, AskFirst(), remember_the_farm, ToolFailures()],
+        middleware=[*guardrails, AskFirst(), remember_the_farm, todays_date, ToolFailures()],
         state_schema=AgriVibeState,
         context_schema=FarmerContext,
         checkpointer=checkpointer,
