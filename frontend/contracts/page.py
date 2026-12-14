@@ -21,8 +21,8 @@ def greeting(name: str) -> str:
     first = name.split()[0] if name.split() else "there"
     return (
         f"## Hello, {escape_markdown(first)}\n"
-        "Ask about your paddy field. The agents check satellite data, the weather and the "
-        "Department of Agriculture's guides before they answer."
+        "Ask about your paddy field. The agents check satellite data, the weather and a few "
+        "sample farming documents before they answer."
     )
 
 

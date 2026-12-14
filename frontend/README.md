@@ -99,8 +99,7 @@ JavaScript keeps the URL in step with the open conversation and confirms a delet
   - *Used 3 sources* lists the cited passages with their page, rerank score and a quote.
     Citations in the answer become `[1]`, `[2]`, matching that list.
 - **While the agents work**, a pending thought with a spinner shows in the chat.
-- **Suggestions** (`gr.Chatbot(examples=...)`) on the empty chat send a question straight away,
-  including the demo fields that fail on purpose.
+- **Suggestions** (`gr.Chatbot(examples=...)`) on the empty chat send a question straight away.
 - **Light and dark mode** follow the system.
 
 The terminal gets one JSON line per turn:
@@ -164,6 +163,8 @@ Imports run one way: `app → handlers → api + contracts`. Nothing imports `ap
   the git tag `ui-custom-components`.
 
 ## Try the demo fields
+
+Type these with FieldSat running on demo data (`--demo`). The live server does not have the last three fields.
 
 | Ask | What you should see |
 |---|---|
