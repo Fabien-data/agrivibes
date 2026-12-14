@@ -21,12 +21,13 @@ TIMEOUT = float(os.getenv("AGRIVIBE_TIMEOUT", "180"))
 FARMER_ID = LESSON2_USER_ID if BACKEND_MODE == "lesson2" else os.getenv("FARMER_ID", "frm_7f3a9c2e")
 FARMER_NAME = os.getenv("FARMER_NAME", "Nimal Perera")
 
-# Shown on the empty chat; a click sends the question. The last three fail or stall on purpose.
+# Shown on the empty chat; a click sends the question. Only real fields: the live FieldSat server
+# does not have the demo ones (SL-PADDY-SAT-FAIL and the like).
 SUGGESTIONS = [
     "Is my Minneriya paddy field stressed?",
     "Should I spray fungicide on my Minneriya field this week?",
     "What is the urea rate for Bg 352?",
-    "Is field SL-PADDY-SAT-FAIL stressed?",
-    "Has it rained much on field SL-PADDY-WEATHER-FAIL?",
-    "Should I apply urea on field SL-PADDY-SLOW this week?",
+    "Should I spray?",
+    "When is the first top dressing due?",
+    "මගේ SL-PADDY-MINNERIYA field එකට පහුගිය සතියේ rain කොච්චර වැටුණද?",
 ]
