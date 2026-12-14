@@ -266,3 +266,9 @@ data and the real documents:
 | "Should I apply fertiliser to my Minneriya field now?" (M15) | 4 of 4 said that today's date or the timing could not be confirmed | 4 of 4: do not, the dressings of 16 October and 6 November have passed; ask the Agrarian Service Centre |
 | "When is the first top dressing due?" (M09) | 0 of 3 said plainly that the date has passed | 3 of 3 |
 | The same question in Sinhala (L04) | 0 of 3 | 3 of 3 |
+
+**On the deployed system.** The fix was deployed on 13 December 2026, and two of these questions were asked once each on
+the live site. The subsidy question was answered "No", because claims closed on 15 November
+([trace](https://cloud.langfuse.com/project/cmxfy3nq4022rad0drqy5hbta/traces/ea2de19c53f5fcc2721e0e146189a7a6)); on the same morning, before the deployment, the answer was "Yes"
+([trace](https://cloud.langfuse.com/project/cmxfy3nq4022rad0drqy5hbta/traces/b19b8248ed5fdcb72717c4e6fceb4751)). With the Minneriya field saved, the first top dressing was given as
+16 October 2026 and 58 days overdue ([trace](https://cloud.langfuse.com/project/cmxfy3nq4022rad0drqy5hbta/traces/2291ab7496913db3bb5a09fafddded5b)).
