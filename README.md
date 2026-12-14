@@ -1,7 +1,7 @@
 # AgriVibe
 
 A multi-agent advisory assistant for paddy farmers in Sri Lanka, extended with three cases from the
-extension sprint:
+extension sprint. Live at **https://agrivibe.markui.lk**.
 
 - **Ask First (case 5):** one short clarifying question when a detail the question needs is missing,
   before any specialist runs. `/chat` returns `status: "needs_clarification"` for such a turn.
@@ -73,7 +73,7 @@ outage, a slow tool, an injected note), run FieldSat with `--demo`.
 ## Tests
 
 ```bash
-cd backend && uv run pytest     # includes test_ask_first.py, test_safety_net.py and test_language.py
+cd backend && uv run pytest     # includes test_ask_first.py, test_safety_net.py, test_language.py and test_today.py
 cd frontend && uv run pytest
 cd fieldsat && uv run pytest
 ```
