@@ -3,7 +3,7 @@
 A multi-agent advisory assistant for paddy farmers in Sri Lanka, extended with three cases from the
 extension sprint. Live at **https://agrivibe.markui.lk**.
 
-**Demo video:** [AgriVibe demo on the deployed system](https://drive.google.com/file/d/1Fasqbl1OOdBMC9B4ysAcTQzHErWQEG0s/view?usp=drive_link)
+**Demo video:** [AgriVibe demo on the deployed system](https://drive.google.com/file/d/1pTpYlGHJ09IMjUR_7amdbOiYgmtUmR9J/view?usp=sharing)
 
 - **Ask First (case 5):** one short clarifying question when a detail the question needs is missing,
   before any specialist runs. `/chat` returns `status: "needs_clarification"` for such a turn.
