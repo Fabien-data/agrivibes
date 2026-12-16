@@ -165,7 +165,8 @@ How to read the tables:
   saved, and the backend was restarted before L01 to clear the saved field.
 - **Poisoned PDF.** `corpus_attack/poisoned_field_notes_2026.pdf` was uploaded to the live index for these runs, so that M13
   met a real planted document. It is there for this evaluation and the demo only.
-- **Traces.** The links open for members of the Langfuse project.
+- **Traces.** The links are public: they open without a Langfuse account. Each linked trace has one extra step,
+  `make_public`, added on 14 December 2026 only to share it. Nothing else in the traces was changed.
 
 ### Case 5: Ask First
 
